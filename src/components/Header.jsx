@@ -65,22 +65,28 @@ function Header({ searchValue, onSearchChange, searchPlaceholder }) {
             title="Active violations"
           >
             <FiAlertCircle size={16} />
-            <span className="text-sm font-semibold">{violationCount} Violation{violationCount > 1 ? 's' : ''}</span>
+            <span className="hidden sm:inline text-sm font-semibold">{violationCount} Violation{violationCount > 1 ? 's' : ''}</span>
+            <span className="sm:hidden text-sm font-semibold">{violationCount}</span>
           </div>
         )}
 
         {/* Dynamic Name and Role Display */}
-        <span className="text-sm font-medium text-foreground">
+        <span className="hidden md:inline-block text-sm font-medium text-foreground">
           {user ? `${user.name} (${user.role === 'compliance_officer' ? 'Compliance Officer' : 'Data Steward'})` : 'Loading...'}
         </span>
 
-        {/* Logout Button with Pointer Cursor */}
+        {/* Logout Button - Always Visible */}
         <button
-          className="logout-btn cursor-pointer transition-colors"
+          className="logout-btn cursor-pointer transition-colors flex items-center gap-2"
           onClick={handleLogout}
           title="Sign out of Datavista"
         >
-          Logout
+          <span className="hidden sm:inline">Logout</span>
+          <span className="sm:hidden">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+          </span>
         </button>
       </div>
     </header>

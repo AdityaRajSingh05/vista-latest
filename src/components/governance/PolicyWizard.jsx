@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { FiX, FiArrowRight, FiArrowLeft, FiCheck, FiSearch } from 'react-icons/fi';
 
-function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
+function PolicyWizard({ isOpen, onClose, onSubmit, datasets }) {
     const [currentStep, setCurrentStep] = useState(1);
     const [policyData, setPolicyData] = useState({
         policyType: '',
@@ -14,19 +14,9 @@ function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
     });
 
     // Initialize state when opening in edit mode
+    // Initialize (Reset) state when opening
     useEffect(() => {
-        if (isOpen && editPolicy) {
-            setPolicyData({
-                policyType: editPolicy.policyType || '',
-                name: editPolicy.name || '',
-                description: editPolicy.description || '',
-                selectedDatasets: editPolicy.datasets || [], // Assuming datasets is an array of IDs
-                retentionDays: editPolicy.retentionDays || 90,
-                maskingFields: editPolicy.maskingFields || [],
-                status: editPolicy.status || 'Active'
-            });
-            setCurrentStep(1);
-        } else if (isOpen && !editPolicy) {
+        if (isOpen) {
             // Reset for new policy
             setPolicyData({
                 policyType: '',
@@ -39,7 +29,7 @@ function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
             });
             setCurrentStep(1);
         }
-    }, [isOpen, editPolicy]);
+    }, [isOpen]);
 
     const steps = [
         { number: 1, title: 'Policy Type', description: 'Choose policy type' },
@@ -77,7 +67,6 @@ function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
             case 1:
                 return policyData.policyType && policyData.name;
             case 2:
-            case 2:
                 return policyData.selectedDatasets && policyData.selectedDatasets.length > 0; // Datasets are mandatory now
             case 3:
                 return true; // Rules are optional
@@ -95,7 +84,7 @@ function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
                 <div className="flex items-center justify-between p-4 md:p-6 border-b border-border">
                     <div>
                         <h2 className="text-lg md:text-xl font-semibold text-foreground">
-                            {editPolicy ? 'Edit Policy' : 'Create New Policy'}
+                            Create New Policy
                         </h2>
                         <p className="text-sm text-muted-foreground mt-1">
                             Step {currentStep} of 4: {steps[currentStep - 1].title}
@@ -191,7 +180,7 @@ function PolicyWizard({ isOpen, onClose, onSubmit, datasets, editPolicy }) {
                                 className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-md transition-colors"
                             >
                                 <FiCheck size={16} />
-                                <span>{editPolicy ? 'Update Policy' : 'Create Policy'}</span>
+                                <span>Create Policy</span>
                             </button>
                         )}
                     </div>

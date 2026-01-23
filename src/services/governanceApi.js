@@ -108,26 +108,6 @@ export async function createPolicy(policy) {
     return { data: transformPolicy(response.data) };
 }
 
-export async function updatePolicy(id, updates) {
-    const serverPolicy = {
-        dataset_id: updates.datasets && updates.datasets.length > 0 ? Number(updates.datasets[0]) : null,
-        policy_type: updates.policyType,
-        status: updates.status === 'Active' ? 'ACTIVE' : 'INACTIVE',
-        description: updates.name,
-        last_reviewed: new Date().toISOString().split('T')[0],
-        retention_days: updates.retentionDays,
-        masking_fields: updates.maskingFields
-    };
-
-    const response = await api.put(`/governance_policy/${id}`, serverPolicy);
-    return { data: transformPolicy(response.data) };
-}
-
-export async function deletePolicy(id) {
-    await api.delete(`/governance_policy/${id}`);
-    return { success: true };
-}
-
 export async function getPolicyStats() {
     const { data: policies } = await getPolicies();
     const totalPolicies = policies.length;
@@ -141,9 +121,4 @@ export async function getPolicyStats() {
     return { data: { totalPolicies, activePolicies, totalViolations, complianceRate } };
 }
 
-export async function enforcePolicy(enforcement) {
-    const { policyId, datasetIds } = enforcement;
-    // We send the array of dataset IDs to the update function
-    const updates = { datasets: datasetIds };
-    return await updatePolicy(policyId, updates);
-}
+

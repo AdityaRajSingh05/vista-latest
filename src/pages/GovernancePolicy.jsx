@@ -6,16 +6,12 @@ import Header from '../components/Header';
 import SidebarToggle from '../components/SidebarToggle';
 import PolicyStats from '../components/governance/PolicyStats';
 import PolicyList from '../components/governance/PolicyList';
-import ConfirmationDialog from '../components/governance/ConfirmationDialog';
 import PolicyWizard from '../components/governance/PolicyWizard';
 
 import {
     getPolicies,
     getDatasets,
     createPolicy,
-    updatePolicy,
-    deletePolicy,
-    enforcePolicy,
     getPolicyStats
 } from '../services/governanceApi';
 
@@ -28,8 +24,7 @@ function GovernancePolicy() {
     const [error, setError] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
 
-    // Form state
-    const [editingPolicy, setEditingPolicy] = useState(null);
+
 
     // Wizard state
     const [isWizardOpen, setIsWizardOpen] = useState(false);
@@ -52,36 +47,8 @@ function GovernancePolicy() {
                 String(policy.status || '')
             ].map(field => field.toLowerCase());
 
-            // For the status field specifically, do exact word matching
-            // This prevents "Active" from matching "Inactive"
-            const statusValue = String(policy.status || '').toLowerCase();
-            if (statusValue === query) {
-                return true; // Exact match on status
-            }
-
-            // For other fields, use substring matching but with word boundary awareness
-            return searchableFields.some(field => {
-                // Exact match
-                if (field === query) return true;
-
-                // Contains as substring (for IDs, names with multiple words)
-                if (field.includes(query)) {
-                    // But avoid matching "active" within "inactive"
-                    // Check if it's at a word boundary
-                    const words = field.split(/\W+/); // Split by non-word characters
-                    const queryWords = query.split(/\s+/);
-
-                    // If query is a single word, check if it exists as a complete word
-                    if (queryWords.length === 1) {
-                        return words.some(word => word === query || field.startsWith(query));
-                    }
-
-                    // For multi-word queries, use substring match
-                    return true;
-                }
-
-                return false;
-            });
+            // Simple substring match for all fields
+            return searchableFields.some(field => field.includes(query));
         });
     }, [policies, searchQuery]);
 
@@ -140,18 +107,13 @@ function GovernancePolicy() {
                 maskingFields: wizardData.maskingFields
             };
 
-            if (editingPolicy) {
-                await updatePolicy(editingPolicy.id, policyPayload);
-            } else {
-                await createPolicy(policyPayload);
-            }
+            await createPolicy(policyPayload);
 
             await loadData(); // Reload data to show changes
             setIsWizardOpen(false);
-            setEditingPolicy(null); // Clear editing state
         } catch (error) {
             console.error('Error saving policy:', error);
-            setError({ message: `Failed to ${editingPolicy ? 'update' : 'create'} policy. Please try again.` });
+            setError({ message: 'Failed to create policy. Please try again.' });
         }
     };
 
@@ -190,7 +152,7 @@ function GovernancePolicy() {
                         </div>
                         <button
                             onClick={() => setIsWizardOpen(true)}
-                            className="flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm"
+                            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm shadow-sm"
                         >
                             <FiPlus size={20} />
                             <span>Create Policy</span>
@@ -256,11 +218,9 @@ function GovernancePolicy() {
                 isOpen={isWizardOpen}
                 onClose={() => {
                     setIsWizardOpen(false);
-                    setEditingPolicy(null);
                 }}
                 onSubmit={handleWizardSubmit}
                 datasets={datasets}
-                editPolicy={editingPolicy}
             />
 
         </div>

@@ -3,6 +3,7 @@ import Sidebar from '../components/Sidebar';
 import Header from '../components/Header';
 import SidebarToggle from '../components/SidebarToggle';
 import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import { FiRefreshCw, FiDownload, FiAlertCircle, FiActivity, FiCheckCircle, FiLoader } from 'react-icons/fi';
 
 const DataQualityDashboard = () => {
@@ -12,19 +13,63 @@ const DataQualityDashboard = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
+    // Calculate dynamic Health Index
+    const passingRules = rules.filter(r => r.status === 'PASS').length;
+    const totalRules = rules.length;
+    const healthIndex = totalRules > 0 ? Math.round((passingRules / totalRules) * 100) : 0;
+
     // 2. Function to fetch data
-    const fetchQualityRules = async () => {
+    const fetchQualityRules = async (isManual = false) => {
         setLoading(true);
         setError(null);
         try {
             const response = await axios.get('http://localhost:3000/api/v1/quality');
             setRules(response.data); // Store the actual array in state
+            if (isManual) toast.success("Quality Scan Completed Successfully");
         } catch (err) {
             console.error('Error fetching quality rules:', err);
             setError('Failed to load quality data.');
         } finally {
             setLoading(false);
         }
+    };
+
+    const downloadCSV = () => {
+        if (!rules.length) return;
+        const headers = ["Rule ID", "Field Name", "Score", "Status", "Diagnostic Detail"];
+
+        const escapeCsv = (text) => {
+            if (!text) return "";
+            return `"${String(text).replace(/"/g, '""')}"`;
+        };
+
+        const csvContent = [
+            headers.join(","),
+            ...rules.map(row => [
+                escapeCsv(row.id),
+                escapeCsv(row.field),
+                escapeCsv(row.score),
+                escapeCsv(row.status),
+                escapeCsv(row.details || row.detail)
+            ].join(","))
+        ].join("\n");
+
+        // Use Data URI to ensure filename is respected (avoids Blob UUID issues)
+        const uri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+
+        const a = document.createElement("a");
+        a.href = uri;
+        a.download = "data_quality_report.csv";
+
+        document.body.appendChild(a);
+        a.click();
+
+        // Cleanup
+        setTimeout(() => {
+            document.body.removeChild(a);
+        }, 100);
+
+        toast.success("Report Downloaded");
     };
 
     // 3. Fetch data on component mount
@@ -44,19 +89,21 @@ const DataQualityDashboard = () => {
 
                 <main className="flex-1 p-8">
                     <div className="max-w-7xl mx-auto">
-                        
+
                         <div className="flex justify-between items-center mb-8">
                             <div>
                                 <h1 className="text-2xl font-bold text-[#1e293b]">Data Quality Dashboard</h1>
                                 <p className="text-slate-500 text-sm mt-1">Batch ID: Customer_Data_Batch_#080126</p>
                             </div>
                             <div className="flex gap-3">
-                                <button className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-semibold shadow-sm hover:bg-slate-50 transition-all cursor-pointer">
+                                <button
+                                    onClick={downloadCSV}
+                                    className="flex items-center gap-2 bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-lg font-semibold shadow-sm hover:bg-slate-50 transition-all cursor-pointer">
                                     <FiDownload /> Download CSV
                                 </button>
                                 {/* 4. Added onClick and loading state to button */}
-                                <button 
-                                    onClick={fetchQualityRules}
+                                <button
+                                    onClick={() => fetchQualityRules(true)}
                                     disabled={loading}
                                     className="flex items-center gap-2 bg-[#22c55e] text-white px-4 py-2 rounded-lg font-semibold shadow-sm hover:bg-green-600 transition-all cursor-pointer disabled:opacity-50"
                                 >
@@ -73,7 +120,7 @@ const DataQualityDashboard = () => {
                                     <FiAlertCircle className="w-7 h-7" />
                                 </div>
                                 <div>
-                                    <div className="text-4xl font-bold text-slate-800">45%</div>
+                                    <div className="text-4xl font-bold text-slate-800">{healthIndex}%</div>
                                     <div className="text-slate-500 font-medium">Health Index</div>
                                 </div>
                             </div>
